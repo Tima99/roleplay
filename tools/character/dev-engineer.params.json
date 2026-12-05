@@ -1,0 +1,38 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "gender": 1,
+  "ageYears": 28,
+  "muscle": 0.52,
+  "weight": 0.5,
+  "height": 0.56,
+  "proportions": 0.75,
+  "african": 0.05,
+  "asian": 0.15,
+  "caucasian": 0.8,
+  "eyes": "brown",
+  "eyebrows": "eyebrow003",
+  "hair": "short02",
+  "hairColor": "#2a1e16",
+  "facialHair": "none",
+  "beardColor": "#241a13",
+  "detail": "medium",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "A",
+  "expression": "neutral",
+  "faceShapes": true,
+  "speechShapes": true,
+  "name": "dev-engineer",
+  "outfit": "male_casualsuit01",
+  "shoes": "sneakers",
+  "garmentStyles": {
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#f2f2f0",
+    "color2": "#d9d9d6"
+   }
+  }
+ }
+}

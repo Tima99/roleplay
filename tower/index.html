@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEV LIFE Tech Tower — exterior preview</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="css/tower.css" />
+  <script type="importmap">
+    { "imports": { "three": "../vendor/three/build/three.module.js", "three/addons/": "../vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="view"></div>
+
+  <header class="card title">
+    <h1><span>&lt;/&gt;</span> DEV LIFE Tech Tower</h1>
+    <p>Exterior preview · Grade-A office tower for IT companies</p>
+  </header>
+
+  <aside class="card specs" aria-label="Tower facts">
+    <dl>
+      <div><dt>Height</dt><dd id="spec-height">–</dd></div>
+      <div><dt>Floors</dt><dd id="spec-floors">–</dd></div>
+      <div><dt>Floor plate</dt><dd>44 × 34 m (low rise)</dd></div>
+      <div><dt>Facade</dt><dd>Glass curtain wall, 1.5 m module, champagne fins</dd></div>
+      <div><dt>Amenities</dt><dd>Sky gardens · roof garden · helipad · media wall</dd></div>
+    </dl>
+  </aside>
+
+  <nav class="card controls" aria-label="View controls">
+    <div class="group">
+      <span class="label">Lighting</span>
+      <button data-mode="day" aria-pressed="true">Day</button>
+      <button data-mode="dusk">Dusk</button>
+      <button data-mode="night">Night</button>
+    </div>
+    <div class="group">
+      <span class="label">Views</span>
+      <button data-view="hero">Hero</button>
+      <button data-view="street">Street</button>
+      <button data-view="lobby">Entrance</button>
+      <button data-view="garden">Sky garden</button>
+      <button data-view="crown">Crown</button>
+      <button data-view="aerial">Aerial</button>
+    </div>
+    <div class="group">
+      <button id="rotate" aria-pressed="false">Auto-rotate</button>
+      <a class="back" href="../index.html">Back to the game</a>
+    </div>
+  </nav>
+
+  <div class="hint">Drag to orbit · scroll to zoom · right-drag to pan</div>
+  <div id="fps">-- FPS</div>
+  <div id="loading" class="loading">Building the tower…</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

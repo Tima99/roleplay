@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DEV LIFE — Prototype 0.2</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+
+  <!-- ============ HUD ============ -->
+  <div id="hud" class="hidden">
+    <header class="title-card">
+      <h1>DEV LIFE</h1>
+      <span class="version">Prototype 0.2</span>
+    </header>
+
+    <section class="controls" aria-label="Controls">
+      <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move</span></div>
+      <div><kbd>Mouse</kbd><span>Camera</span></div>
+      <div><kbd>Shift</kbd><span>Run</span></div>
+      <div><kbd>Space</kbd><span>Jump</span></div>
+      <div><kbd>E</kbd><span>Sit / work at a desk</span></div>
+      <div><kbd>T</kbd><span>Talk</span></div>
+      <div><kbd>G</kbd><span>Wave</span></div>
+      <div><kbd>F</kbd><span>Phone call</span></div>
+      <div><kbd>K</kbd><span>Customize</span></div>
+      <div><kbd>V</kbd><span>Camera: <b id="cam-mode">Follow</b></span></div>
+      <div><kbd>C</kbd><span>Credits</span></div>
+    </section>
+
+    <button id="customize-btn" type="button" class="hud-btn">Customize <kbd>K</kbd></button>
+
+    <section class="status">
+      <span class="label">State</span>
+      <span id="state" data-state="Idle">Idle</span>
+      <span id="speed">0.0 m/s</span>
+    </section>
+
+    <div id="fps">-- FPS</div>
+    <div id="prompt" class="hidden"></div>
+    <div id="lock-hint">Move the mouse to look around · click for unlimited turning (Esc releases)</div>
+  </div>
+
+  <!-- ============ Loading ============ -->
+  <div id="loading" class="overlay">
+    <div class="panel">
+      <h1>DEV LIFE</h1>
+      <p class="sub">Prototype 0.2</p>
+      <div class="bar"><div id="loading-bar"></div></div>
+      <p id="loading-text">Loading character model… 0%</p>
+    </div>
+  </div>
+  
+  <!-- ============ Error ============ -->
+  <div id="error" class="overlay hidden" role="alert">
+    <div class="panel error">
+      <h2>Couldn't load the game</h2>
+      <p id="error-message"></p>
+      <p class="hint">If you opened <code>index.html</code> straight from disk, start a local web server instead
+        (see README.md), because browsers block model loading from <code>file://</code>.</p>
+      <button id="error-retry" type="button">Retry</button>
+    </div>
+  </div>
+
+  <!-- ============ Customize ============ -->
+  <div id="customize" class="hidden" role="dialog" aria-label="Customize character">
+    <div class="cust-panel">
+      <div class="cust-head">
+        <h2>Customize</h2>
+        <button id="customize-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="customize-body"></div>
+      <div class="cust-foot">
+        <button id="customize-reset" type="button">Reset to default</button>
+        <span class="hint">Saved on this device · K to close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Lift car panel ============ -->
+  <div id="keypad" class="hidden" role="dialog" aria-label="Lift panel">
+    <div class="kp-panel">
+      <div class="kp-head"><span><span class="kp-logo">&lt;/&gt;</span> <span id="kp-title">Lift</span></span><button id="kp-close" type="button" aria-label="Close">✕</button></div>
+      <div id="kp-display" class="kp-display">--</div>
+      <p id="kp-msg" class="kp-msg"></p>
+      <div id="kp-keys" class="kp-keys"></div>
+    </div>
+  </div>
+  <div id="flash"></div>
+  <div id="toast" class="hidden"></div>
+  <div id="ride" class="hidden"></div>
+
+  <!-- ============ Credits ============ -->
+  <div id="credits" class="overlay hidden">
+    <div class="panel">
+      <h2>Credits</h2>
+      <p>Character: generated with <a href="https://ara3dgen.com/" target="_blank" rel="noopener">Ara 3D Gen</a> (MIT)
+        from <a href="http://www.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a> assets —
+        <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></p>
+      <p>Motion capture: The data used in this project was obtained from
+        <a href="http://mocap.cs.cmu.edu" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>.
+        The database was created with funding from NSF EIA-0196217.</p>
+      <p>Typing animation: generated in-game from the seated pose (CC0).</p>
+      <p>Rendering: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT)</p>
+      <button id="credits-close" type="button">Close</button>
+    </div>
+  </div>
+
+  <footer id="attribution">Character: MakeHuman CC0 via Ara 3D Gen · Motion capture: mocap.cs.cmu.edu (NSF EIA-0196217)</footer>
+
+  <script>
+    // Boot guard. If a game module fails to load, link or run (e.g. the browser
+    // mixed a stale cached module with a new one), nothing would ever update
+    // the loader and the page would sit at 0% forever. Show the error instead.
+    (function () {
+      function loading() { var l = document.getElementById('loading'); return !l || !l.classList.contains('hidden'); }
+      function fail(msg) {
+        if (!loading() || !document.getElementById('error').classList.contains('hidden')) return;
+        document.getElementById('error-message').textContent = msg +
+          ' — Try a hard refresh (Ctrl+Shift+R). If it keeps happening, start the game with "npm start" (no-cache server).';
+        document.getElementById('error').classList.remove('hidden');
+        document.getElementById('error-retry').onclick = function () { location.reload(); };
+      }
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t !== window && (t.src || t.href)) fail('Could not load ' + (t.src || t.href));
+        else fail(e.message || 'Script error');
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) { fail(String((e.reason && e.reason.message) || e.reason)); });
+      setTimeout(function () { if (!window.__devlifeBooted) fail('The game scripts did not start'); }, 12000);
+    })();
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

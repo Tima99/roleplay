@@ -1,0 +1,22 @@
+{
+  "name": "dev-life",
+  "version": "0.2.0",
+  "description": "DEV LIFE \u2014 open-world software engineer life simulator (Prototype 0.2)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 tools/serve.py 8000",
+    "start:node": "npx --yes http-server -p 8000 -c-1 .",
+    "test": "node tests/run-all.mjs",
+    "build:character": "bash tools/character/build.sh",
+    "build:wardrobe": "node tools/character/build-wardrobe.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.49.1",
+    "@gltf-transform/cli": "4.5.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "sharp": "0.35.6"
+  }
+}

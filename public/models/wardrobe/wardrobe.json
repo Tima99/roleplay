@@ -1,0 +1,151 @@
+{
+  "note": "Customisation options. Outfits and hair are generated with Ara 3D Gen from the base params (dev-engineer.params.json) with only these fields changed, so every variant shares the exact same skeleton. Keep shoes = sneakers: shoes change the skeleton height.",
+  "outfits": [
+    {
+      "id": "navy-shirt",
+      "label": "Navy shirt & jeans",
+      "base": true
+    },
+    {
+      "id": "striped-shirt",
+      "label": "Striped shirt & jeans",
+      "params": {
+        "outfit": "male_casualsuit03"
+      }
+    },
+    {
+      "id": "field-jacket",
+      "label": "Field jacket & jeans",
+      "params": {
+        "outfit": "male_casualsuit05"
+      }
+    },
+    {
+      "id": "blue-shirt",
+      "label": "Light blue shirt & chinos",
+      "params": {
+        "outfit": "none",
+        "top": "camp_shirt",
+        "bottom": "trousers",
+        "garmentStyles": {
+          "camp_shirt": {
+            "pattern": "solid",
+            "color": "#a9c2de",
+            "color2": "#a9c2de"
+          },
+          "trousers": {
+            "pattern": "solid",
+            "color": "#b5a27e",
+            "color2": "#b5a27e"
+          }
+        }
+      }
+    },
+    {
+      "id": "black-tee",
+      "label": "Black tee & jeans",
+      "params": {
+        "outfit": "none",
+        "top": "oversized_tee",
+        "bottom": "baggy_jeans",
+        "garmentStyles": {
+          "oversized_tee": {
+            "pattern": "jersey",
+            "color": "#1d1e22",
+            "color2": "#1d1e22"
+          },
+          "baggy_jeans": {
+            "pattern": "denim",
+            "color": "#34507a",
+            "color2": "#8aa0bf"
+          }
+        }
+      }
+    }
+  ],
+  "hair": [
+    {
+      "id": "short02",
+      "label": "Tousled",
+      "base": true
+    },
+    {
+      "id": "short04",
+      "label": "Slicked back"
+    },
+    {
+      "id": "short01",
+      "label": "Short"
+    },
+    {
+      "id": "afro01",
+      "label": "Afro"
+    }
+  ],
+  "skins": [
+    {
+      "id": "young_caucasian_male",
+      "label": "Light",
+      "base": true
+    },
+    {
+      "id": "young_caucasian_male2",
+      "label": "Fair"
+    },
+    {
+      "id": "young_asian_male",
+      "label": "Medium"
+    },
+    {
+      "id": "young_african_male",
+      "label": "Deep"
+    }
+  ],
+  "eyes": [
+    {
+      "id": "brown",
+      "label": "Brown",
+      "base": true
+    },
+    {
+      "id": "blue",
+      "label": "Blue"
+    },
+    {
+      "id": "green",
+      "label": "Green"
+    },
+    {
+      "id": "grey",
+      "label": "Grey"
+    }
+  ],
+  "shoes": [
+    {
+      "id": "white",
+      "label": "White",
+      "color": "#ffffff",
+      "base": true
+    },
+    {
+      "id": "black",
+      "label": "Black",
+      "color": "#3a3a3d"
+    },
+    {
+      "id": "navy",
+      "label": "Navy",
+      "color": "#4a5f8f"
+    },
+    {
+      "id": "red",
+      "label": "Red",
+      "color": "#c0473f"
+    },
+    {
+      "id": "grey",
+      "label": "Grey",
+      "color": "#9a9ea6"
+    }
+  ]
+}
