@@ -1,0 +1,53 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "gender": 0,
+  "muscle": 0.42,
+  "weight": 0.46,
+  "height": 0.46,
+  "proportions": 0.72,
+  "eyes": "darkbrown",
+  "detail": "medium",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "A",
+  "expression": "neutral",
+  "faceShapes": true,
+  "speechShapes": true,
+  "facialHair": "none",
+  "eyelashes": "eyelashes02",
+  "ageYears": 26,
+  "african": 0.06,
+  "asian": 0.3,
+  "caucasian": 0.64,
+  "skin": "young_asian_female",
+  "eyebrows": "eyebrow006",
+  "hair": "ponytail01",
+  "hairColor": "#1d1411",
+  "outfit": "none",
+  "top": "peplum_top",
+  "bottom": "baggy_jeans",
+  "shoes": "sneakers",
+  "earrings": "studs",
+  "earringMetal": "silver",
+  "garmentStyles": {
+   "peplum_top": {
+    "pattern": "solid",
+    "color": "#e7c26a",
+    "color2": "#d8b257"
+   },
+   "baggy_jeans": {
+    "pattern": "denim",
+    "color": "#3c5a86",
+    "color2": "#8aa0bf"
+   },
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#f2f2f0",
+    "color2": "#d9d9d6"
+   }
+  },
+  "name": "kavya"
+ }
+}

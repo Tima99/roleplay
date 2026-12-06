@@ -2,7 +2,7 @@
 // assigned lift -> ride -> office floor -> desk work -> back down -> exit.
 import { boot, OUT } from './helpers.mjs';
 
-const { browser, page, logs } = await boot();
+const { browser, page, logs } = await boot({ query: '?nostory' });   // with the people (receptionist, colleagues), no milestone
 const out = [];
 const check = (n, ok, d) => out.push(`${ok ? 'PASS' : 'FAIL'}  ${n}  ${d ?? ''}`);
 const step = (sec) => page.evaluate((n) => window.devlife.step(1 / 60, n), Math.round(sec * 60));
@@ -27,7 +27,8 @@ check('the podium blocks walking into the building', s.x < 39, `x=${s.x}`);
 const flashes0 = await page.evaluate(() => window.devlife.ui.flashCount);
 await page.evaluate(() => document.exitPointerLock());   // Esc: cursor back
 await page.click('#prompt');                       // clicking the prompt works like E
-await page.waitForTimeout(1200); await step(0.3);
+for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); await step(0.05); if (!(await info()).locked) break; }   // the flash runs on real time
+await step(0.3);
 s = await info();
 const flashes = await page.evaluate(() => window.devlife.ui.flashCount);
 check('clicking Enter flashes the screen', flashes === flashes0 + 1, `flashes ${flashes0} -> ${flashes}`);
@@ -154,7 +155,7 @@ await walkOut(L2);
 await place(0, 0, 13.5, 0, Math.PI);
 s = await info();
 check('exit prompt at the entrance', s.prompt === 'Exit to campus', `prompt=${s.prompt}`);
-await page.keyboard.press('e'); await step(0.05); await page.waitForTimeout(1100); await step(0.3);
+await page.keyboard.press('e'); await step(0.05); for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); await step(0.05); const q = await info(); if (q.level === 'Campus' && !q.locked) break; } await step(0.3);
 s = await info();
 check('exits to the campus in front of the tower', s.level === 'Campus' && s.x < 39 && s.x > 30 && Math.abs(s.z + 42) < 3 && !s.locked, JSON.stringify(s));
 check('no console errors', logs.length === 0, logs.join(' | '));

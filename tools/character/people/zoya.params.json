@@ -1,0 +1,41 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "gender": 0,
+  "muscle": 0.42,
+  "weight": 0.46,
+  "height": 0.46,
+  "proportions": 0.72,
+  "eyes": "darkbrown",
+  "detail": "medium",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "A",
+  "expression": "neutral",
+  "faceShapes": true,
+  "speechShapes": true,
+  "facialHair": "none",
+  "eyelashes": "eyelashes02",
+  "ageYears": 28,
+  "african": 0.04,
+  "asian": 0.26,
+  "caucasian": 0.7,
+  "skin": "young_caucasian_female2",
+  "eyebrows": "eyebrow008",
+  "hair": "long01",
+  "hairColor": "#2a1a12",
+  "outfit": "female_casualsuit02",
+  "shoes": "sneakers",
+  "earrings": "big_hoops",
+  "earringMetal": "gold",
+  "garmentStyles": {
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#c0473f",
+    "color2": "#a83c35"
+   }
+  },
+  "name": "zoya"
+ }
+}

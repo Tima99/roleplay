@@ -129,7 +129,7 @@ const check = (n, ok, d) => out.push(`${ok ? 'PASS' : 'FAIL'}  ${n}  ${d ?? ''}`
   const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage();
   await page.route('**/*.glb', r => r.fulfill({ status: 404, body: 'nope' }));
-  await page.goto(BASE_URL);
+  await page.goto(BASE_URL + '?nonpc');
   await page.waitForSelector('#error:not(.hidden)', { timeout: 30000 });
   const msg = await page.textContent('#error-message');
   const hasPlayer = await page.evaluate(() => !!window.devlife.player);

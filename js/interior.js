@@ -115,6 +115,15 @@ function sofa(L, mat, x, z, ry, w = 2.2) {
   g.position.set(x, L.floorY, z); g.rotation.y = ry; L.group.add(g);
   const along = Math.abs(Math.sin(ry)) < 0.5;
   L.collision.addBoxCentered(x, z, along ? w + 0.2 : 1.0, along ? 1.0 : w + 0.2, L.floorY + 0.9);
+  // sitting spots: faces local +Z; stand clear of the collider, the sit clip moves the hips back
+  const n = Math.max(1, Math.floor((w - 0.4) / 0.7)), f = [Math.sin(ry), Math.cos(ry)], rt = [Math.cos(ry), -Math.sin(ry)];
+  const seats = [];
+  for (let k = 0; k < n; k++) {
+    const u = n === 1 ? 0 : (k / (n - 1) - 0.5) * (w - 0.9);
+    const seat = { kind: 'bench', label: 'Sit on sofa', sofa: true, yaw: ry, stand: new THREE.Vector3(x + f[0] * 0.8 + rt[0] * u, L.floorY, z + f[1] * 0.8 + rt[1] * u) };
+    L.seats.push(seat); seats.push(seat);
+  }
+  return seats;
 }
 
 function planter(L, M, x, z, s = 0.6) {

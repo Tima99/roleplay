@@ -88,6 +88,15 @@ export class Player {
     this.emote = null;
     this.emoteTime = 0;
     this.seat = null;          // active seat
+    // On a phone call while walking/sitting: the phone clip's left arm and
+    // hand (phone at the ear) are laid over whatever the body is doing.
+    this.onCall = false;
+    this.callWeight = 0;
+    const phone = animator.actions.phone?.getClip();
+    const ARM = /^(LeftShoulder|LeftArm|LeftForeArm|LeftHand[A-Za-z]*\d?)\.quaternion$/;   // the clip holds the phone to the ear with the left hand
+    this.callTracks = phone ? phone.tracks.filter((t) => ARM.test(t.name)).map((t) => ({ bone: model.getObjectByName(t.name.split('.')[0]), interp: t.createInterpolant() })).filter((c) => c.bone) : [];
+    this.callPoseTime = phone ? phone.duration * CONFIG.character.callPoseAt : 0;
+    this._q = new THREE.Quaternion();
     this.seatPhase = null;
     this.seatT = 0;
     this.nearbySeat = null;    // seat in range (for the HUD prompt)
@@ -146,7 +155,7 @@ export class Player {
     return {
       expression,
       speaking: !!this.emote?.speaking && this.animator.weightOf(this.emote.clip) > 0.5,
-      phoneVisible: this.animator.weightOf('phone') > 0.35,
+      phoneVisible: this.animator.weightOf('phone') > 0.35 || this.callWeight > 0.5,
       // Glance at the camera when standing around or chatting.
       lookWeight: (s === STATES.IDLE && !this.fidgeting) || s === STATES.TALK || s === STATES.WAVE ? 1 : 0,
       root: this.root,
@@ -389,6 +398,7 @@ export class Player {
     for (const s of this.seats) {
       if (s.kind === 'desk' && !this.animator.has('typing')) continue;
       if (!this.animator.has('sitDown')) continue;
+      if (s.occupant) continue;                       // an NPC is sitting there
       const d = Math.hypot(s.stand.x - this.root.position.x, s.stand.z - this.root.position.z);
       if (d < bestD) { best = s; bestD = d; }
     }
@@ -409,7 +419,8 @@ export class Player {
     this.velocity.multiplyScalar(1 - damp(M.deceleration, dt));
     const ax = this.input.moveAxes();
     const stop = ax.x !== 0 || ax.y !== 0 || this.input.consumeJump() || this.input.consume(this.emote.key) ||
-      (this.emote.duration && this.emoteTime >= this.emote.duration);
+      (this.emote.duration && this.emoteTime >= this.emote.duration) || this._stopEmote;
+    this._stopEmote = false;
     if (stop) {
       this.mode = 'move';
       this.emote = null;
@@ -458,7 +469,26 @@ export class Player {
   }
 
   // ------------------------------------------------------------ seat
+  /** Start an emote from code (e.g. answering a phone call). */
+  startEmote(code) { if (this.mode === 'move' && this.grounded && this.animator.has(EMOTES[code].clip)) this.enterEmote(code); }
+  stopEmote() { if (this.mode === 'emote') this._stopEmote = true; }
+
+  /** Phone call on/off: the phone stays at his ear even while he walks. */
+  setOnCall(on) { this.onCall = on; }
+
+  /** Call after the animator update: hold the phone (left arm, at the ear) over the current pose. */
+  applyCallPose(dt) {
+    this.callWeight = THREE.MathUtils.clamp(this.callWeight + (this.onCall ? dt : -dt) * 3, 0, 1);
+    const w = this.callWeight * (1 - this.animator.weightOf('phone'));   // the full-body call clip already holds it
+    if (w < 0.001 || !this.callTracks.length) return;
+    for (const c of this.callTracks) { this._q.fromArray(c.interp.evaluate(this.callPoseTime)); c.bone.quaternion.slerp(this._q, w); }
+  }
+
+  /** Someone wants this seat: stand up (as if E was pressed). */
+  forceStand() { if (this.mode === 'seat') this._forceUp = true; }
+
   enterSeat(seat) {
+    this._forceUp = false;
     this.mode = 'seat';
     this.seat = seat;
     this.seatPhase = 'align';
@@ -475,7 +505,9 @@ export class Player {
 
   updateSeat(dt) {
     const s = this.seat, anim = this.animator, pos = this.root.position;
-    const wantsUp = this.input.consume('KeyE') || this.input.consumeJump() ||
+    const forced = this._forceUp && this.seatPhase === 'seated';
+    if (forced) this._forceUp = false;
+    const wantsUp = forced || this.input.consume('KeyE') || this.input.consumeJump() ||
       ((this.input.moveAxes().x !== 0 || this.input.moveAxes().y !== 0) && this.seatPhase === 'seated');
     this.seatT += dt;
 

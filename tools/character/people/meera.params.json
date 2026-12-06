@@ -1,0 +1,45 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "gender": 0,
+  "muscle": 0.42,
+  "weight": 0.46,
+  "height": 0.46,
+  "proportions": 0.72,
+  "eyes": "darkbrown",
+  "detail": "medium",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "A",
+  "expression": "neutral",
+  "faceShapes": true,
+  "speechShapes": true,
+  "facialHair": "none",
+  "eyelashes": "eyelashes02",
+  "ageYears": 34,
+  "african": 0.1,
+  "asian": 0.3,
+  "caucasian": 0.6,
+  "skin": "young_asian_female",
+  "skinTint": "#e9d2c2",
+  "eyebrows": "eyebrow003",
+  "hair": "bob02",
+  "hairColor": "#120c0a",
+  "outfit": "female_casualsuit01",
+  "shoes": "sneakers",
+  "earrings": "pearl_drops",
+  "earringMetal": "silver",
+  "accessories": [
+   "watch"
+  ],
+  "garmentStyles": {
+   "sneakers": {
+    "pattern": "workwear",
+    "color": "#3a3a3d",
+    "color2": "#2a2a2d"
+   }
+  },
+  "name": "meera"
+ }
+}

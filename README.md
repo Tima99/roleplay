@@ -67,6 +67,38 @@ The tall tower east of the courtyard is **DEV LIFE Tower**, and you can go insid
    **number panel**: choose any floor, or G for the reception. You can walk around inside the car while it rides.
 6. To leave, stand on the entrance mat in the reception and press E (**Exit to campus**).
 
+## Milestone 1: First Day
+
+A few seconds into the game your phone rings: **Ananya Iyer, HR Business Partner** at DEV LIFE. Press **E** to
+answer; he holds the phone to his ear while she talks. You can keep walking during the call, and the phone stays at his ear. Choose answers with **1 / 2 / 3** (or click) and continue with **E**.
+
+1. **The call.** Ask her to confirm the address, then repeat it back. "Floor 13" and "Tech Park" are wrong, and she
+   corrects you. The right answer is **DEV LIFE Tower, Floor 25**. The address is saved and becomes your objective
+   (top left), with a yellow marker over the target and the distance.
+2. **Get there.** Go to the tower, type 25 on the destination board, take the lift it gives you.
+3. **Meet her.** On floor 25 she waits by the lifts and waves. Talk to her (E), and she asks you to follow her. If
+   you fall behind, she stops and calls you.
+4. **Her cabin.** She hands you your **laptop** (it appears bottom right).
+5. **Your desk.** She walks you to a window desk with your name plate. Nobody will ever ask you to leave it. You can
+   sit at other people's desks and on sofas too, but the owner comes back after a while and asks for the seat:
+   sharply if you're strangers, casually if you're friends. Then you have to stand up.
+
+Progress is saved in the browser and reloading resumes at the last checkpoint. To play it again, run
+`devlife.story.reset()` in the DevTools console.
+
+### People
+
+- **Office floors:** colleagues work at their desks (typing, reading, thinking), take coffee and lounge breaks,
+  stand at the windows or the whiteboard, and walk around desks and sofas on a navigation grid built from the
+  floor's collision. Vikram has a favourite sofa spot.
+- **Reception:** the receptionist, a security guard, a visitor waiting on a sofa and a courier.
+- **Campus:** a jogger, a man walking laps round the fountain, two colleagues chatting, someone on a call, an intern
+  on a bench and Zoya, who waves you towards the tower.
+- Walk up to anyone with a name and press **E** to chat. After a few chats you become **friends** (saved), and
+  friends are relaxed about seats.
+- The women are separate models (`public/models/people/`), generated with the same free pipeline as the player
+  (`tools/character/build-people.sh`, character files in `tools/character/people/`).
+
 ## DEV LIFE Tech Tower (exterior preview)
 
 A separate, highly detailed 3D office tower for IT companies: 218 m, with podium lobby, sky gardens, louvered
@@ -170,7 +202,7 @@ tests/                Playwright browser tests
 ## Verified
 
 Tested in Google Chrome (Linux) with Playwright. Run `npm install && npm start`, then `npm test` in a second
-terminal. All 141 checks pass, across seven suites including the tower viewer (`tests/tower.test.mjs`) and entering the
+terminal. All 169 checks pass, across eight suites (including `tests/people.test.mjs`: the cast and Milestone 1) including the tower viewer (`tests/tower.test.mjs`) and entering the
 tower (`tests/tower-interior.test.mjs`):
 
 - `movement`: idle, walk and run speeds, release behaviour, diagonals, camera-relative directions, jump, wall and

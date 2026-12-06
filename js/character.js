@@ -13,7 +13,7 @@ import { CONFIG } from './config.js';
  * Resolves to { scene, clips } where `clips` maps CONFIG.character.clips
  * keys (idle, walk, run, sitDown…) to AnimationClips that exist in the file.
  */
-export function loadCharacter(url, onProgress) {
+export function loadCharacter(url, onProgress, { required = CONFIG.character.required } = {}) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   return new Promise((resolve, reject) => {
@@ -25,7 +25,7 @@ export function loadCharacter(url, onProgress) {
         for (const [key, name] of Object.entries(CONFIG.character.clips)) {
           if (byName.has(name)) clips[key] = byName.get(name);
         }
-        const missing = CONFIG.character.required.filter((k) => !clips[k]);
+        const missing = required.filter((k) => !clips[k]);
         if (missing.length) {
           reject(new Error(`Character model is missing animation clip(s): ${missing.map((k) => CONFIG.character.clips[k]).join(', ')}. ` +
             `Found: ${gltf.animations.map((a) => a.name).join(', ') || 'none'}.`));
@@ -62,7 +62,9 @@ export function loadCharacter(url, onProgress) {
         for (const clip of gltf.animations) {
           clip.tracks = clip.tracks.filter((t) => !t.name.endsWith('.morphTargetInfluences'));
         }
-        resolve({ scene: gltf.scene, clips });
+        // NPC-only clips (not given to the player's animator)
+        const extra = { texting: byName.get('Texting'), chat: byName.get('Talk') };
+        resolve({ scene: gltf.scene, clips, extra });
       },
       (e) => {
         if (onProgress && e.total) onProgress(e.loaded / e.total);

@@ -104,7 +104,7 @@ export function addDesk({ parent, collision, seats, x, z, y = 0, yaw = 0 }) {
   const chairCollider = collision.addCircle(chairHome.x, chairHome.z, 0.27, y + 1.0);
 
   const seat = {
-    kind: 'desk', label: 'Work on laptop', yaw, stand,
+    kind: 'desk', label: 'Work on laptop', yaw, stand, desk: { x, z },
     setChairOffset(amount) {
       chair.position.copy(chairHome).addScaledVector(f, amount);
       chairCollider.x = chair.position.x; chairCollider.z = chair.position.z;

@@ -1,0 +1,58 @@
+{
+ "kind": "ara-character",
+ "version": 1,
+ "params": {
+  "gender": 0,
+  "muscle": 0.42,
+  "weight": 0.46,
+  "height": 0.46,
+  "proportions": 0.72,
+  "eyes": "darkbrown",
+  "detail": "medium",
+  "rig": "game",
+  "faceBones": true,
+  "restPose": "A",
+  "expression": "neutral",
+  "faceShapes": true,
+  "speechShapes": true,
+  "facialHair": "none",
+  "eyelashes": "eyelashes02",
+  "ageYears": 31,
+  "african": 0.08,
+  "asian": 0.32,
+  "caucasian": 0.6,
+  "skin": "young_asian_female",
+  "skinTint": "#f3e2d6",
+  "eyebrows": "eyebrow010",
+  "hair": "braid01",
+  "hairColor": "#160f0c",
+  "outfit": "none",
+  "top": "silk_blouse",
+  "bottom": "trousers",
+  "shoes": "loafers",
+  "earrings": "small_hoops",
+  "earringMetal": "gold",
+  "accessories": [
+   "fine_pendant",
+   "watch"
+  ],
+  "garmentStyles": {
+   "silk_blouse": {
+    "pattern": "solid",
+    "color": "#7a2f5d",
+    "color2": "#5e2347"
+   },
+   "trousers": {
+    "pattern": "solid",
+    "color": "#2b2d3a",
+    "color2": "#24262f"
+   },
+   "loafers": {
+    "pattern": "nappa",
+    "color": "#3a2a22",
+    "color2": "#2a1e18"
+   }
+  },
+  "name": "ananya-hr"
+ }
+}

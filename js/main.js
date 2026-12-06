@@ -17,7 +17,11 @@ import { ThirdPersonCamera } from './camera.js';
 import { UI } from './ui.js';
 import { buildInterior, OFFICE_Y, floorHeight } from './interior.js';
 import { LiftBank, floorLabel, floorFromLabel } from './lifts.js';
-import { NPC } from './npc.js';
+import { npcClips } from './npc.js';
+import { Crowd } from './crowd.js';
+import { StoryUI } from './dialogue.js';
+import { Story } from './story.js';
+import { spawnMen, spawnWomen } from './people.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 window.__devlifeBooted = true; // all modules linked (see the boot guard in index.html)
@@ -94,7 +98,12 @@ const officeView = (n) => new THREE.Matrix4().makeTranslation(0, OFFICE_Y - floo
 
 const levels = { campus, lobby: interior.lobby, office: interior.office };
 let level = campus, floor = null;
-let receptionist = null, guard = null;
+// ?nonpc: no people (tests); ?nostory: people but no milestone
+const PARAMS = new URLSearchParams(location.search);
+const NPCS = !PARAMS.has('nonpc'), STORY = NPCS && !PARAMS.has('nostory');
+let receptionist = null, crowd = null, story = null, storyUI = null;
+const frustum = new THREE.Frustum(), _pv = new THREE.Matrix4();
+const crowdCtx = { player: null, playerHead: new THREE.Vector3(), frustum, camera, isPlayerSeat: (s) => story?.isPlayerSeat(s) };
 
 const input = new Input();
 UI.init();
@@ -140,7 +149,7 @@ UI.onPromptClick(() => {
   if (player.mode === 'seat') input.pressed.add('KeyE'); else player.interact();
 });
 
-let player = null;
+let player = null, women = null, womenReady = null;
 let face = null;
 let wardrobe = null;
 const camTarget = new THREE.Vector3();
@@ -199,6 +208,12 @@ function onAction(a) {
       break;
     case 'exit-tower':
       transition(() => { setLevel(campus); player.spawn(world.towerExit.position, world.towerExit.yaw); });
+      break;
+    case 'npc-talk':
+      crowd.chat(a.npc, player);
+      break;
+    case 'hr-talk':
+      story?.talk();
       break;
     case 'reception':
       receptionist?.talk(4);
@@ -296,13 +311,14 @@ lifts.callbacks = {
 async function start() {
   UI.setProgress(0);
   try {
-    const { scene: model, clips } = await loadCharacter(CONFIG.character.url, (f) => UI.setProgress(f));
+    const { scene: model, clips, extra } = await loadCharacter(CONFIG.character.url, (f) => UI.setProgress(f));
+    let desk = null;
     UI.setLoadingText('Preparing campus…');
     const animator = new CharacterAnimator(model, clips);
     // No free desk-work clips exist for this rig: generate them from the seated pose.
     if (clips.sitIdle) {
       try {
-        const desk = createDeskClips(model, clips.sitIdle);
+        desk = createDeskClips(model, clips.sitIdle);
         animator.add('typing', desk.typing);
         animator.add('deskRead', desk.read);
         animator.add('deskThink', desk.think);
@@ -330,16 +346,20 @@ async function start() {
       document.getElementById('customize-btn').classList.add('hidden');
       wardrobe = null;
     }
-    // tower staff
-    receptionist = new NPC(npcSource, clips, { parent: interior.lobby.group, position: interior.lobby.receptionist.position, yaw: interior.lobby.receptionist.yaw, role: 'reception' });
-    guard = new NPC(npcSource, clips, { parent: interior.lobby.group, position: new THREE.Vector3(7.6, 0, -1.2), yaw: 0, role: 'guard' });
-    interior.lobby.collision.addCircle(7.6, -1.2, 0.35, 2);
-    if (wardrobe) {
-      await Promise.all([
-        receptionist.dress(wardrobe, { outfit: 'blue-shirt', hair: 'short04', skin: 'young_asian_male' }),
-        guard.dress(wardrobe, { outfit: 'black-tee', hair: 'short01', skin: 'young_african_male', shoes: 'black' }),
-      ]).catch((e) => console.warn('NPC outfits unavailable:', e.message));
+    // people: crowd per level, the cast, and the first milestone
+    UI.setLoadingText('Filling the offices…');
+    storyUI = new StoryUI();
+    crowd = new Crowd({ ui: storyUI, toast: (t, ms) => UI.toast(t, ms) });
+    crowd.register(campus, { bounds: { minX: -40, maxX: 38, minZ: -46, maxZ: 40, cell: 0.5 } });
+    crowd.register(interior.lobby, { bounds: { minX: -20, maxX: 20, minZ: -16, maxZ: 16 } });
+    crowd.register(interior.office, { bounds: { minX: -20, maxX: 20, minZ: -16, maxZ: 16 } });
+    if (NPCS) {
+      const cast = spawnMen({ crowd, world, interior, campus, source: npcSource, clips: npcClips(clips, extra, desk), wardrobe });
+      receptionist = cast.receptionist;
     }
+    story = new Story({ scene, ui: storyUI, toast: (t, ms) => UI.toast(t, ms), crowd, world, interior, lifts, input,
+      getPlayer: () => player, getLevel: () => level, getFloor: () => floor, camera, enabled: STORY });
+    if (NPCS) womenReady = spawnWomen({ crowd, world, interior, campus, onHR: (hr) => story.attachHR(hr) }).then((w) => { women = w; return w; });
     camRig.placeBehind(player.position, player.yaw);
     updateSun(player.position);
     // Compile shaders up front so the first frames don't hitch.
@@ -366,6 +386,7 @@ function step(dt) {
   if (player) {
     player.update(dt, camRig.yaw);
     player.animator.update(dt);
+    player.applyCallPose(dt);
     face.update(dt, { ...player.faceContext(), lookTarget: camera.position });
     const pivotHeight = player.cameraTarget(camTarget);
     if (player.mode === 'move') camRig.follow(dt, player.yaw, player.horizontalSpeed);
@@ -382,10 +403,13 @@ function step(dt) {
     } else {
       for (const w of world.tower.doors) w.rotation.y += dt * 0.6;
     }
-    if (level === interior.lobby && receptionist) {
-      const head = camTarget.clone(); head.y = player.position.y + 1.65;
-      receptionist.update(dt, player.position, head);
-      guard.update(dt, player.position, head);
+    if (crowd) {
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      crowdCtx.player = player;
+      crowdCtx.playerHead.set(camTarget.x, player.position.y + 1.65, camTarget.z);
+      crowd.update(dt, level, crowdCtx, level === interior.lobby ? [campus] : []);
+      story.update(dt);
     }
   }
   sky.position.copy(camera.position);
@@ -412,7 +436,7 @@ window.addEventListener('resize', () => {
 Object.defineProperty(window, 'devlife', {
   value: {
     get player() { return player; }, get face() { return face; }, get wardrobe() { return wardrobe; }, setCustomizer, world,
-    levels, lifts, floorLabel, interior, setLevel, onAction, ui: UI, get level() { return level; }, get floor() { return floor; }, get receptionist() { return receptionist; }, camera: camRig, collision, scene, renderer, THREE,
+    levels, lifts, floorLabel, interior, setLevel, onAction, ui: UI, get level() { return level; }, get floor() { return floor; }, get receptionist() { return receptionist; }, get crowd() { return crowd; }, get story() { return story; }, get women() { return women; }, get womenReady() { return womenReady; }, camera: camRig, collision, scene, renderer, THREE,
     // Deterministic stepping for automated tests: pause the real-time loop and
     // advance the simulation by exact time steps.
     pause() { renderer.setAnimationLoop(null); },

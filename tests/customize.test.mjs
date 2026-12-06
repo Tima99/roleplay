@@ -94,7 +94,7 @@ await browser.close();
   const p = await b.newPage();
   const errors = []; p.on('pageerror', (e) => errors.push(e.message));
   await p.route('**/wardrobe/**', (r) => r.fulfill({ status: 404, body: 'nope' }));
-  await p.goto(BASE_URL);
+  await p.goto(BASE_URL + '?nonpc');
   await p.waitForFunction(() => window.devlife?.player && !document.getElementById('hud').classList.contains('hidden'), null, { timeout: 60000 });
   const state = await p.evaluate(() => ({ wardrobe: !!window.devlife.wardrobe, button: !document.getElementById('customize-btn').classList.contains('hidden'), err: !document.getElementById('error').classList.contains('hidden') }));
   check('missing wardrobe: default character still plays, customize hidden', !state.wardrobe && !state.button && !state.err && errors.length === 0, JSON.stringify(state));

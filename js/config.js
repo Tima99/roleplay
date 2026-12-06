@@ -37,6 +37,7 @@ export const CONFIG = {
     // front of a seat before sitting. Measured from the clip.
     sitBackOffset: 0.58,
     seatHeight: 0.47,     // seat top height the sit clips are authored for
+    callPoseAt: 0.6,      // fraction into "Phone call" whose arm pose is held while walking on a call
   },
 
   movement: {
