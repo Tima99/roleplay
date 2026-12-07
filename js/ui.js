@@ -43,6 +43,8 @@ export const UI = {
   setFps(fps) { $('fps').textContent = `${fps} FPS`; },
 
   setPointerLocked(locked) { $('lock-hint').classList.toggle('faded', locked); },
+  setSound(on) { const el = $('snd'); if (el) el.textContent = on ? 'On' : 'Off'; },
+
   setCameraMode(mode) {
     $('lock-hint').textContent = mode === 'free'
       ? 'Mouse looks around · camera stays where you turn it · V = follow camera (Esc shows the cursor)'

@@ -8,6 +8,7 @@ import { NPC, npcClips } from './npc.js';
 import { loadCharacter } from './character.js';
 import { createDeskClips } from './deskwork.js';
 import { OFFICE_Y } from './interior.js';
+import { CAST } from './lines.js';
 
 const PATH_Y = 0.05;
 const O = (x, z) => new THREE.Vector3(x, OFFICE_Y, z);
@@ -47,7 +48,9 @@ export function spawnMen({ crowd, world, interior, campus, source, clips, wardro
   const made = [];
   const make = (level, parent, spec, routine, position, yaw = 0) => {
     const npc = new NPC(source, clips, { parent, position, yaw, role: spec.role || 'colleague', name: spec.name || '', title: spec.title || '', collision: level.collision });
-    npc.team = spec.team;
+    const c = CAST[spec.name];
+    npc.team = c?.team || spec.team; npc.voice = c?.voice; if (c) npc.title = c.title;
+    if (c?.lines && routine.lines) routine.lines = c.lines;
     crowd.add(level, npc, routine);
     if (wardrobe && spec.look) npc.dress(wardrobe, spec.look).catch((e) => console.warn(`${spec.name}: outfit unavailable`, e.message));
     made.push(npc);
@@ -78,7 +81,7 @@ export function spawnMen({ crowd, world, interior, campus, source, clips, wardro
     { type: 'seated', seat: seatNear(lobby.seats.filter((s) => s.sofa), -13.6, 3.4) }, new THREE.Vector3(-13.6, 0, 3.4));
   const lobbyNav = crowd.get(lobby).nav;
   const snap = (nav, x, z, y) => { const c = nav.nearestFree(x, z); const [px, pz] = c ? nav.centre(c[0], c[1]) : [x, z]; return new THREE.Vector3(px, y, pz); };
-  make(lobby, lobby.group, { name: 'Tanvi Shah', title: 'Courier', team: 'deliveries', look: { outfit: 'field-jacket', hair: 'short01', skin: 'young_caucasian_male2' } },
+  make(lobby, lobby.group, { name: 'Tarun Shah', title: 'Courier', team: 'deliveries', look: { outfit: 'field-jacket', hair: 'short01', skin: 'young_caucasian_male2' } },
     { type: 'static', idleClip: 'texting' }, snap(lobbyNav, -7.5, 11.5, 0), -Math.PI / 2);
 
   // ---------------- campus ----------------
@@ -118,7 +121,9 @@ export async function spawnWomen({ crowd, world, interior, campus, onHR }) {
   const make = (m, level, parent, key, routine, position, yaw = 0, role = 'colleague') => {
     const w = WOMEN[key];
     const npc = new NPC(m.scene, m.clips, { parent, position, yaw, role, name: w.name, title: w.title, collision: level.collision, female: true });
-    npc.team = w.team;
+    const c = CAST[w.name];
+    npc.team = c?.team || w.team; npc.voice = c?.voice;
+    if (c?.lines && routine.lines) routine.lines = c.lines;
     crowd.add(level, npc, routine);
     return npc;
   };

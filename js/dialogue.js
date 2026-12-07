@@ -4,6 +4,7 @@
 //  All DOM is created here so index.html stays small.
 // =====================================================================
 import * as THREE from 'three';
+import { audio } from './audio.js';
 
 const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent?.appendChild(e); return e; };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -69,6 +70,8 @@ export class StoryUI {
     this.showDialogue(who);
     this.dlgChoices.innerHTML = '';
     this.dlgHint.style.visibility = 'visible';
+    this.voice?.stop();
+    this.voice = audio.speak(who.voice, String(text), { phone: who.via === 'phone' });
     return new Promise((resolve) => {
       let shown = 0, done = false;
       const full = String(text);
@@ -82,8 +85,26 @@ export class StoryUI {
       this._choose = null;
       this._advance = () => {
         if (shown < full.length) { shown = full.length; clearTimeout(this._typeT); this.dlgText.textContent = full; return; }
-        done = true; this._advance = null; resolve();
+        done = true; this._advance = null; this.voice?.stop(); this.voice = null; resolve();
       };
+    });
+  }
+
+  /** The player's chosen line, spoken in his voice; continues by itself when it ends (or on E). */
+  sayAuto(who, text) {
+    const h = audio.speak(who.voice, text, { phone: who.via === 'phone' });
+    if (!h) return Promise.resolve();
+    this.showDialogue(who);
+    this.dlgChoices.innerHTML = '';
+    this.dlgText.textContent = text;
+    this.dlgHint.style.visibility = 'visible';
+    this.voice = h;
+    return new Promise((resolve) => {
+      let over = false;
+      const end = () => { if (over) return; over = true; this._advance = null; h.stop(); this.voice = null; setTimeout(resolve, 150); };
+      this._choose = null;
+      this._advance = end;
+      h.done.then(end);
     });
   }
 
@@ -95,7 +116,12 @@ export class StoryUI {
     this.dlgHint.style.visibility = 'hidden';
     this.dlgChoices.innerHTML = '';
     return new Promise((resolve) => {
-      const pick = (i) => { if (i < 0 || i >= options.length) return; this._choose = null; this._advance = null; this.dlgChoices.innerHTML = ''; resolve(i); };
+      const pick = async (i) => {
+        if (i < 0 || i >= options.length) return;
+        this._choose = null; this._advance = null; this.dlgChoices.innerHTML = '';
+        await this.sayAuto(who, options[i]);
+        resolve(i);
+      };
       options.forEach((o, i) => {
         const b = el('button', 'dlg-choice', this.dlgChoices, `<kbd>${i + 1}</kbd> ${esc(o)}`);
         b.type = 'button';
@@ -119,6 +145,7 @@ export class StoryUI {
   }
 
   closeDialogue() {
+    this.voice?.stop(); this.voice = null;
     this.open = false; this._advance = null; this._choose = null; clearTimeout(this._typeT);
     this.dlg.classList.add('hidden');
   }
@@ -139,31 +166,9 @@ export class StoryUI {
     });
   }
 
-  playRingtone() {
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      this.audio = this.audio || new AC();
-      const ctx = this.audio;
-      if (ctx.state === 'suspended') ctx.resume();
-      const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
-      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
-      o1.frequency.value = 880; o2.frequency.value = 1320; o1.type = o2.type = 'sine';
-      o1.connect(gain); o2.connect(gain); o1.start(); o2.start();
-      const t0 = ctx.currentTime;
-      for (let k = 0; k < 30; k++) {          // "ring-ring … ring-ring" for up to ~60 s
-        const t = t0 + k * 2;
-        for (const s of [0, 0.4]) { gain.gain.setValueAtTime(0.06, t + s); gain.gain.setValueAtTime(0, t + s + 0.28); }
-      }
-      this.ringNodes = [o1, o2, gain];
-    } catch { /* no audio: the call screen is enough */ }
-  }
+  playRingtone() { audio.ring(); }
 
-  stopRingtone() {
-    if (!this.ringNodes) return;
-    try { this.ringNodes[0].stop(); this.ringNodes[1].stop(); this.ringNodes[2].disconnect(); } catch { /* already stopped */ }
-    this.ringNodes = null;
-  }
+  stopRingtone() { audio.stopRing(); }
 
   // ------------------------------------------------------------ bubbles
   /**

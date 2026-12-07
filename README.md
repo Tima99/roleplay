@@ -99,6 +99,32 @@ Progress is saved in the browser and reloading resumes at the last checkpoint. T
 - The women are separate models (`public/models/people/`), generated with the same free pipeline as the player
   (`tools/character/build-people.sh`, character files in `tools/character/people/`).
 
+## Sound
+
+Sound starts with your first click or key press (browser rule). **M** mutes it, and the setting is remembered.
+
+- **Footsteps** follow his feet (heel strikes from the animation) and change with the ground: courtyard paving,
+  grass, road, the polished stone of the reception, office carpet, the metal floor of a lift. Running is faster
+  and heavier, and jumps land with a thud. Colleagues' footsteps come from where they are walking.
+- **Effects:** keyboard clicks while you (or someone next to you) type, lift chime and door motors, the hum of
+  a moving lift, keypad beeps, the phone ringtone.
+- **Ambience:** wind, birds and distant traffic on the campus; a softly murmuring, echoing hall in the reception;
+  air conditioning and distant typing on the office floors.
+- **Voice-over:** Ananya, the player and every named colleague speak their lines. During the phone call her voice
+  sounds like a phone; in person, people sound louder or quieter and left or right depending on where they stand.
+  Your chosen answers are spoken in your voice too.
+
+The voices are rendered offline, once, with free tools (no online service is used, nothing is sent anywhere):
+
+```bash
+python3 -m venv tools/voice/.venv && tools/voice/.venv/bin/pip install piper-tts soundfile numpy   # once
+npm run build:voice        # renders js/lines.js -> public/audio/vo/*.ogg (~3 MB)
+```
+
+The first run downloads the VCTK voice model (Piper 1.5+ format) into `tools/voice/.cache/`. After you edit
+a line in `js/lines.js`, run it again: only new or changed lines are rendered. Without the voice files the game
+works the same, just without speech.
+
 ## DEV LIFE Tech Tower (exterior preview)
 
 A separate, highly detailed 3D office tower for IT companies: 218 m, with podium lobby, sky gardens, louvered
@@ -202,7 +228,7 @@ tests/                Playwright browser tests
 ## Verified
 
 Tested in Google Chrome (Linux) with Playwright. Run `npm install && npm start`, then `npm test` in a second
-terminal. All 169 checks pass, across eight suites (including `tests/people.test.mjs`: the cast and Milestone 1) including the tower viewer (`tests/tower.test.mjs`) and entering the
+terminal. All 182 checks pass, across nine suites (including `tests/people.test.mjs`: the cast and Milestone 1, and `tests/sound.test.mjs`) including the tower viewer (`tests/tower.test.mjs`) and entering the
 tower (`tests/tower-interior.test.mjs`):
 
 - `movement`: idle, walk and run speeds, release behaviour, diagonals, camera-relative directions, jump, wall and

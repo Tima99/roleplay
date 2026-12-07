@@ -17,6 +17,10 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { FaceController } from './face.js';
 import { CharacterAnimator } from './character.js';
 import { CONFIG } from './config.js';
+import { audio, FootSteps } from './audio.js';
+
+/** Set by the game: surfaceAt(pos, level) -> footstep surface. */
+export const NPC_SOUND = { surfaceAt: null };
 
 const WALK_NATURAL = CONFIG.animation.naturalSpeed.walk, RUN_NATURAL = CONFIG.animation.naturalSpeed.run;
 const I = CONFIG.interaction;
@@ -109,6 +113,10 @@ export class NPC {
   // ------------------------------------------------------------ talking
   /** Speech bubble for `seconds`; lips move meanwhile. */
   say(text, seconds = Math.min(6, 1.6 + text.length * 0.055), { gesture = false, expression } = {}) {
+    // recorded voice (if any) sets the length; heard from where they stand
+    this.voiceHandle?.stop();
+    this.voiceHandle = this.voice && this.distance < 20 ? audio.speak(this.voice, text, { pos: this.root.getWorldPosition(new THREE.Vector3()) }) : null;
+    if (this.voiceHandle) seconds = Math.max(seconds * 0.6, this.voiceHandle.duration + 0.4);
     this.speech = { text, t: seconds };
     if (expression) this.expression = expression;
     if (gesture && !this.seatPhase && !this.path && this.anim.has('talk')) { this.state = 'talk'; this.timer = seconds; this.play('talk', 0.3); }
@@ -302,6 +310,15 @@ export class NPC {
     this.root.rotation.y = this.yaw;
     if (this.collider) { this.collider.x = p.x; this.collider.z = p.z; }
 
+    // footsteps and typing nearby
+    if (d < 12 && this.visible && (this.path || this.seatPhase === 'align')) {
+      this.feet = this.feet || new FootSteps(this.model);
+      const hits = this.feet.update(p.y);
+      if (hits && NPC_SOUND.surfaceAt) { const wp = this.root.getWorldPosition(_wp); for (let i = 0; i < hits; i++) audio.step(NPC_SOUND.surfaceAt(p, this.level), { pos: wp, run: this.moveClip === 'run', gain: 0.8 }); }
+    } else if (this.feet) this.feet.armed.fill(false);
+    if (d < 5 && this.seatPhase === 'seated' && this.deskActivity === 'typing') {
+      if ((this.nextKey = (this.nextKey ?? 0) - dt) <= 0) { audio.key(this.root.getWorldPosition(_wp), 0.7, Math.random() < 0.08); this.nextKey = Math.random() < 0.06 ? 0.6 + Math.random() : 0.07 + Math.random() * 0.14; }
+    }
     if (this.speech) { this.speech.t -= dt; if (this.speech.t <= 0) { this.speech = null; this.expression = 'relaxed'; } }
     this.lookAtPlayer = Math.max(0, this.lookAtPlayer - dt);
 

@@ -278,6 +278,7 @@ export class Player {
       this.vy = 0;
       this.grounded = true;
       landed = this.airTime > 0.12;
+      if (landed) this.onLand?.(Math.min(1.5, this.airTime / 0.5));
     }
     this.airTime = this.grounded ? 0 : this.airTime + dt;
 

@@ -9,7 +9,9 @@
     "start:node": "npx --yes http-server -p 8000 -c-1 .",
     "test": "node tests/run-all.mjs",
     "build:character": "bash tools/character/build.sh",
-    "build:wardrobe": "node tools/character/build-wardrobe.mjs"
+    "build:wardrobe": "node tools/character/build-wardrobe.mjs",
+    "build:voice": "tools/voice/.venv/bin/python tools/voice/build_voice.py",
+    "build:people": "bash tools/character/build-people.sh"
   },
   "devDependencies": {
     "playwright-core": "1.49.1",

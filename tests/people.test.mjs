@@ -86,8 +86,13 @@ const meet = await talkThrough([2]);
 s = await info();
 check('she welcomes him and asks him to follow her to her cabin', meet.some((l) => /follow me/i.test(l) || /Follow me/.test(l)) && s.stage === 'follow-cabin', meet.join(' | ').slice(0, 200));
 // stand still: she waits for him
-await step(7);
-const waiting = await page.evaluate(() => { const h = window.devlife.story.hr; return { path: !!h.path, speech: h.speech?.text, waiting: window.devlife.story.leading?.waiting }; });
+let waiting = null;
+for (let i = 0; i < 28; i++) {   // watch her for 7 s: she stops and calls out (every few seconds)
+  await step(0.25);
+  const w = await page.evaluate(() => { const h = window.devlife.story.hr; return { path: !!h.path, speech: h.speech?.text, waiting: window.devlife.story.leading?.waiting }; });
+  if (w.waiting && w.speech) { waiting = w; break; }
+  waiting = w;
+}
 check('if he lags behind she stops and calls him', waiting.waiting && !waiting.path && /this way|Keep up|Over here/i.test(waiting.speech || ''), JSON.stringify(waiting));
 // follow her (stay ~1.5 m behind)
 // follow her: walk along her trail, about 1.5 m behind (like a player would)

@@ -12,11 +12,13 @@
 import * as THREE from 'three';
 import { OFFICE_Y } from './interior.js';
 import { floorLabel } from './lifts.js';
+import { M1 } from './lines.js';
+import { audio } from './audio.js';
 
 const KEY = 'devlife.story.v1';
 export const HR_FLOOR = 24;                     // physical floor index: labelled "25" (no 13th floor)
-const HR = { name: 'Ananya Iyer', title: 'HR Business Partner · DEV LIFE', avatar: '👩🏽‍💼', color: '#8957e5' };
-const YOU = { name: 'You', title: 'New software engineer', avatar: '🧑🏻‍💻', color: '#1f6feb' };
+const HR = { name: 'Ananya Iyer', title: 'HR Business Partner · DEV LIFE', avatar: '👩🏽‍💼', color: '#8957e5', voice: 'ananya' };
+const YOU = { name: 'You', title: 'New software engineer', avatar: '🧑🏻‍💻', color: '#1f6feb', voice: 'you' };
 const P = (x, z) => new THREE.Vector3(x, OFFICE_Y, z);
 const SPOT = {
   meet: P(0.8, -0.9), meetYaw: Math.PI,          // by the lift lobby, facing the lifts
@@ -115,7 +117,7 @@ export class Story {
   // ------------------------------------------------------------ HR
   attachHR(npc) {
     this.hr = npc;
-    npc.blockedLine = 'Excuse me, ji!';
+    npc.blockedLine = M1.excuseJi;
     this.placeHR();
   }
 
@@ -143,23 +145,27 @@ export class Story {
     if (!L.waiting && d > 6.5 && hr.path) {
       L.waiting = true; L.rest = hr.path; hr.path = null; hr.state = 'idle'; hr.play('idle');
       hr.faceTowards(player.position.x, player.position.z); hr.lookAtPlayer = 3;
-      hr.say(['Arre, this way! Keep up!', 'Over here! Don\'t get lost on day one.', 'This way, new joiner!'][(Math.random() * 3) | 0], 3, { gesture: false });
+      hr.say(M1.keepUp[(Math.random() * M1.keepUp.length) | 0], 3, { gesture: false }); L.calledAt = this.t;
     } else if (L.waiting && d < 3.2) {
       L.waiting = false;
       this.crowd.goTo(hr, L.target, () => { const cb = this.leading?.onArrive; this.leading = null; cb?.(); }, 1.25);
     } else if (L.waiting) {
       hr.faceTowards(player.position.x, player.position.z);
+      if (!hr.speech && this.t - (L.calledAt ?? 0) > 4) { L.calledAt = this.t; hr.say(M1.keepUp[(Math.random() * M1.keepUp.length) | 0], 3, { gesture: false }); }
     }
   }
 
   // ------------------------------------------------------------ dialogue
+  /** How long a line takes to say (the recording, or an estimate). */
+  lineTime(who, text) { return audio.duration(who.voice, text) ?? Math.min(6, 1.4 + text.length * 0.05); }
+
   async line(who, text) {
-    if (who === HR && this.hr) { this.hr.speech = { text: '', t: Math.min(6, 1.4 + text.length * 0.05) }; this.hr.expression = 'friendly'; }
+    if (who === HR && this.hr) { this.hr.speech = { text: '', t: this.lineTime(HR, text) }; this.hr.expression = 'friendly'; }
     await this.ui.say(who, text);
   }
 
   async ask(who, text, options) {
-    if (who === HR && this.hr) { this.hr.speech = { text: '', t: Math.min(6, 1.4 + text.length * 0.05) }; }
+    if (who === HR && this.hr) { this.hr.speech = { text: '', t: this.lineTime(HR, text) }; }
     return this.ui.choose(who, text, options);
   }
 
@@ -183,30 +189,32 @@ export class Story {
   async phoneCall() {
     const player = this.getPlayer();
     this.stage = 'ringing';
+    audio.preload('ananya', Object.values(M1).flat());
+    audio.preload('you', Object.values(M1).flat());
     await this.ui.ring(HR);
     this.stage = 'call';
     this.busy = true;
     player.setOnCall(true);        // phone at his ear, even if he walks during the call
     player.startEmote('KeyF');     // full-body call animation while he stands
     const via = { ...HR, via: 'phone' }, me = { ...YOU, via: 'phone' };
-    await this.ui.say(via, 'Hello? Hello! Am I speaking with our new software engineer? This is Ananya Iyer from HR at DEV LIFE. Congratulations, and welcome to the family!');
-    const a = await this.ui.choose(me, '', ['Yes, that\'s me! Thank you so much.', 'Hi Ananya! I was waiting for this call.']);
+    await this.ui.say(via, M1.callHello);
+    const a = await this.ui.choose(me, '', [M1.youYes, M1.youWaiting]);
     await this.ui.say(via, a === 0
-      ? 'Super! So, today is your Day One. Very exciting! I already printed your welcome kit… and ate one of the welcome laddoos. Quality check, you understand.'
-      : 'Waiting? Arre, I should have called earlier then! Okay, today is your Day One. Your welcome kit is ready, minus one laddoo. Quality check.');
-    await this.ui.say(via, 'You know where to come, na?');
-    await this.ui.choose(me, '', ['Could you confirm the address once?', 'Umm… please remind me.']);
-    await this.ui.say(via, 'Of course. Note it down: DEV LIFE Tower, the tall glass tower on the east side of the campus. Take the lift to Floor 25, and I\'ll meet you near the lifts.');
-    await this.ui.say(via, 'Now tell me back once, just so I know you were listening and not watching cat videos.');
+      ? M1.dayOneA
+      : M1.dayOneB);
+    await this.ui.say(via, M1.knowWhere);
+    await this.ui.choose(me, '', [M1.youConfirm, M1.youRemind]);
+    await this.ui.say(via, M1.address);
+    await this.ui.say(via, M1.tellBack);
     for (;;) {
-      const c = await this.ui.choose(me, 'So the address is…', ['DEV LIFE Tower, Floor 25.', 'DEV LIFE Tower, Floor 13.', 'Tech Park Block B, Floor 25.']);
+      const c = await this.ui.choose(me, 'So the address is…', [M1.youRight, M1.you13, M1.youTechPark]);
       if (c === 0) break;
       await this.ui.say(via, c === 1
-        ? 'Floor 13? We don\'t even have a 13th floor! Building management skipped it, after 12 comes 14. Try again.'
-        : 'Tech Park?! That\'s our competitor! Please don\'t go there on your first day, I\'ll get a heart attack. Try again.');
+        ? M1.wrong13
+        : M1.wrongPark);
     }
-    await this.ui.say(via, 'Perfect! DEV LIFE Tower, Floor 25. In the lobby, type 25 on the destination board and it tells you which lift to take. Easier than our appraisal process, I promise.');
-    await this.ui.say(via, 'See you soon! And smile when you arrive, I\'m taking your ID photo. Bye-bye!');
+    await this.ui.say(via, M1.perfect);
+    await this.ui.say(via, M1.bye);
     this.ui.closeDialogue();
     player.stopEmote();
     player.setOnCall(false);
@@ -218,10 +226,10 @@ export class Story {
 
   async meet() {
     await this.faceToFace(async () => {
-      await this.line(HR, 'You made it! And on time also, very good, very good. Most freshers get lost and end up in the cafeteria.');
-      const a = await this.ask(YOU, '', ['Good morning, Ananya! Nice to finally meet you.', 'The lift said 25, my legs say 50.']);
-      await this.line(HR, a === 0 ? 'Same here! You look exactly like your interview video, just less nervous.' : 'Haha! Welcome to corporate life. The lifts are the only thing here that never take leave.');
-      await this.line(HR, 'Okay, first things first. Follow me to my cabin, I have something for you.');
+      await this.line(HR, M1.madeIt);
+      const a = await this.ask(YOU, '', [M1.youMorning, M1.youLegs]);
+      await this.line(HR, a === 0 ? M1.sameHere : M1.corporate);
+      await this.line(HR, M1.followMe);
     });
     this.stage = 'follow-cabin';
     this.lead(SPOT.cabin, () => { this.hr.targetYaw = SPOT.cabinYaw; this.stage = 'cabin'; });
@@ -229,15 +237,15 @@ export class Story {
 
   async cabin() {
     await this.faceToFace(async () => {
-      await this.line(HR, 'Welcome to my cabin! Excuse the mess. The plant is fake, but the stress is real.');
-      await this.line(HR, 'This is your laptop. Company property, so please, no cartoon stickers on day one. Day two is okay.');
+      await this.line(HR, M1.cabin);
+      await this.line(HR, M1.laptop);
       this.save.laptop = true; this.persist({ laptop: true, m1: 'laptop' });
       this.laptopBox.visible = false;
       this.items = [{ icon: '💻', name: 'DEV LIFE laptop' }]; this.ui.setInventory(this.items);
       this.ui.showItem('💻', 'DEV LIFE laptop', '14" · 32 GB RAM · one very careful previous owner');
-      const a = await this.ask(YOU, '', ['Thank you! What\'s the password?', 'Wow, it\'s brand new!']);
-      await this.line(HR, a === 0 ? 'It\'s on the sticky note on the back. Very secure, I know. IT will make you change it in five minutes.' : 'Brand new-ish. It belonged to a very careful intern. He\'s a team lead now, so it\'s a lucky laptop!');
-      await this.line(HR, 'Now come, let me show you your desk.');
+      const a = await this.ask(YOU, '', [M1.youPassword, M1.youNew]);
+      await this.line(HR, a === 0 ? M1.password : M1.newish);
+      await this.line(HR, M1.showDesk);
     });
     this.stage = 'follow-desk';
     this.lead(SPOT.desk, () => { this.hr.faceTowards(SPOT.deskSeat.x, SPOT.deskSeat.z); this.stage = 'desk'; });
@@ -245,13 +253,13 @@ export class Story {
 
   async desk() {
     await this.faceToFace(async () => {
-      await this.line(HR, 'Ta-da! Your desk. Window side, near the plants. Nobody gets this desk without my blessing.');
+      await this.line(HR, M1.taDa);
       this.save.desk = true; this.persist({ desk: true });
       this.updateProps();
-      await this.line(HR, 'This one is only yours. You can sit at other desks or on the sofas too, but those people will come back, and they can be… very territorial. Especially before their first coffee.');
-      await this.line(HR, 'Make some friends, they\'re more relaxed about seats. If you need anything, my cabin is right there. Welcome aboard!');
-      const a = await this.ask(YOU, '', ['Thanks, Ananya! Happy to be here.', 'Any tips for the first week?']);
-      await this.line(HR, a === 0 ? 'That\'s the spirit! Go, settle in.' : 'Tip one: never microwave fish in the pantry. Tip two: say yes to every chai invitation. Bye!');
+      await this.line(HR, M1.onlyYours);
+      await this.line(HR, M1.friends);
+      const a = await this.ask(YOU, '', [M1.youThanks, M1.youTips]);
+      await this.line(HR, a === 0 ? M1.spirit : M1.tips);
     });
     this.stage = 'done';
     this.persist({ m1: 'done' });
@@ -307,7 +315,7 @@ export class Story {
     // reached floor 25
     if (this.stage === 'goto' && onFloor && this.hr) {
       this.stage = 'meet';
-      this.hr.wave(2.4); this.hr.say('There you are! Welcome to Floor 25!', 3);
+      this.hr.wave(2.4); this.hr.say(M1.greet, 3);
     }
     if (this.stage === 'cabin' && onFloor && !this.busy && player.position.distanceTo(this.hr.root.position) < 2.8) this.cabin();
     if (this.stage === 'desk' && onFloor && !this.busy && player.position.distanceTo(this.hr.root.position) < 3.0) this.desk();
@@ -339,18 +347,13 @@ export class Story {
   }
 
   async resumeDesk() {
-    await this.faceToFace(async () => { await this.line(HR, 'There you are! Come, let me show you your desk.'); });
+    await this.faceToFace(async () => { await this.line(HR, M1.resumeDesk); });
     this.stage = 'follow-desk';
     this.lead(SPOT.desk, () => { this.hr.faceTowards(SPOT.deskSeat.x, SPOT.deskSeat.z); this.stage = 'desk'; });
   }
 
   async smallTalk() {
-    const lines = [
-      'Settling in okay? Remember: chai at four, stand-up at ten, panic at six.',
-      'If anyone troubles you about seats, just smile and move. Or bring them samosas.',
-      'Your laptop working fine? If it makes a funny noise, that\'s just the fan… I think.',
-      'Did you meet the team? Rohan makes the best playlists. Don\'t tell him I said that.',
-    ];
+    const lines = M1.smallTalk;
     await this.faceToFace(async () => { await this.line(HR, lines[(Math.random() * lines.length) | 0]); });
   }
 }

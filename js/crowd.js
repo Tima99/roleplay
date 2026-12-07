@@ -19,41 +19,11 @@
 // =====================================================================
 import * as THREE from 'three';
 import { NavGrid } from './nav.js';
+import { SCOLD_DESK, SCOLD_SOFA, CASUAL, CHAT_FIRST, CHAT_AGAIN, CHAT_FRIEND, EXCUSE } from './lines.js';
 
 const FRIENDS_KEY = 'devlife.friends.v1';
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[(Math.random() * arr.length) | 0];
-
-const SCOLD_DESK = [
-  'Excuse me! That\'s my desk. My stuff is literally right there.',
-  'Umm, hello? You\'re in my seat. Can I have it back, please?',
-  'That desk is taken. It\'s mine. Since 2019.',
-  'Sorry, but this is my place. Please find your own desk.',
-];
-const SCOLD_SOFA = [
-  'That\'s my thinking spot. Do you mind?',
-  'Hey, I always sit there. Can you move, please?',
-];
-const CASUAL = [
-  'Haha, warming my seat for me? Thanks, buddy. My turn now!',
-  'Comfy, right? Okay, scoot, I have a stand-up in five minutes.',
-  'Oye, seat thief! Just kidding. Can I get it back?',
-];
-const CHAT_FIRST = (n) => [`Hi! I'm ${n.firstName}, ${n.title}. You're the new joiner, right? Welcome!`,
-  `Oh hey, new face! ${n.firstName}. I work on ${n.team || 'the platform team'}.`];
-const CHAT_AGAIN = [
-  'Have you tried the masala chai from the pantry? Dangerous. Very addictive.',
-  'Deploys on Friday? Never. That\'s the first rule here.',
-  'If the build fails, it\'s always the cache. Always.',
-  'Lunch at one? The cafeteria has biryani on Wednesdays.',
-  'Don\'t sit at Vikram\'s spot on the sofa. Trust me.',
-  'Stand-up was supposed to be 15 minutes. It was 50.',
-];
-const CHAT_FRIEND = [
-  'There\'s my favourite new joiner! Chai later?',
-  'Hey friend! Need help setting up your laptop?',
-  'Ping me if you get stuck. Seriously, anytime.',
-];
 
 export class Crowd {
   constructor({ ui, toast }) {
@@ -210,7 +180,7 @@ export class Crowd {
         if (b.t <= 0 && !b.forced) { b.forced = true; ctx.player.forceStand(); }
         if (b.forced && ctx.player.mode !== 'seat' && ctx.player.position.distanceTo(b.seat.stand) <= 0.6) {
           b.wait = (b.wait || 0) + dt;                       // he's still standing in the way
-          if (b.wait > 4) { b.wait = 0; npc.say(pick(['Excuse me…', 'Can I…? Thanks.', 'Just need to get to my seat.']), 2.5); }
+          if (b.wait > 4) { b.wait = 0; npc.say(pick(EXCUSE), 2.5); }
         }
         if (b.forced && (ctx.player.mode !== 'seat') && ctx.player.position.distanceTo(b.seat.stand) > 0.6) {
           npc.lookAtPlayer = 2;

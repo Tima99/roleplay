@@ -19,6 +19,13 @@ Requested acknowledgement (shown in the in-game credits):
 The full licence texts shipped with the export are in `tools/character/licenses/`.
 The generator code (Ara 3D Gen, MIT) and optimiser (glTF-Transform, MIT) are build tools only. They are not redistributed with the game.
 
+## Sound
+
+| Part | Source | Licence | Commercial game redistribution |
+|---|---|---|---|
+| Voice-over (`public/audio/vo/*.ogg`) | Rendered offline by `tools/voice/build_voice.py` with [Piper TTS](https://github.com/rhasspy/piper) (MIT, build tool only) and the `en_GB-vctk-medium` voice, trained on the [VCTK corpus](https://datashare.ed.ac.uk/handle/10283/3443) (CSTR, University of Edinburgh) | CC BY 4.0: credit required (shown in the in-game credits) | Yes, with attribution |
+| Footsteps, typing, lift sounds, ringtone, ambience | Synthesised at runtime by `js/audio.js` (this project) | CC0 | Yes |
+
 ## Engine
 
 three.js r170 (MIT): `vendor/three/LICENSE`. That includes GLTFLoader, the meshopt decoder and RoomEnvironment.

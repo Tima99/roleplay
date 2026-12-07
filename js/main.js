@@ -16,12 +16,14 @@ import { Player } from './player.js';
 import { ThirdPersonCamera } from './camera.js';
 import { UI } from './ui.js';
 import { buildInterior, OFFICE_Y, floorHeight } from './interior.js';
-import { LiftBank, floorLabel, floorFromLabel } from './lifts.js';
-import { npcClips } from './npc.js';
+import { LiftBank, floorLabel, floorFromLabel, CORE } from './lifts.js';
+import { npcClips, NPC_SOUND } from './npc.js';
 import { Crowd } from './crowd.js';
 import { StoryUI } from './dialogue.js';
 import { Story } from './story.js';
 import { spawnMen, spawnWomen } from './people.js';
+import { audio, FootSteps } from './audio.js';
+import { RECEPTION_LINE, RECEPTION_VOICE } from './lines.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 window.__devlifeBooted = true; // all modules linked (see the boot guard in index.html)
@@ -130,6 +132,12 @@ function setCustomizer(open) {
     Object.assign(camRig, savedView);
   }
 }
+// Sound starts on the first click / key press (browser autoplay rules). M mutes.
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.unlock(), { capture: true });
+input.onKey('KeyM', () => { if (UI.keypadOpen) return; const m = audio.toggleMute(); UI.toast(m ? '🔇 Sound off (M)' : '🔊 Sound on (M)', 1500); UI.setSound?.(!m); });
+// keypad beeps (the keypad itself swallows key events, so listen first)
+window.addEventListener('keydown', (e) => { if (UI.keypadOpen && /^(Digit\d|Numpad\d|Enter|NumpadEnter|Backspace|KeyG)$/.test(e.code)) audio.beep(e.code.includes('Enter') ? 880 : 1180); }, true);
+document.getElementById('kp-keys').addEventListener('click', (e) => { if (e.target.closest('button')) audio.beep(); });
 input.onKey('KeyV', () => {
   if (UI.keypadOpen) return;
   const mode = camRig.setMode();
@@ -185,6 +193,7 @@ function setLevel(L, floorNumber = null) {
   if (L.indoor) lifts.attach(L, floorNumber);
   // lighting: sunlit campus vs warm, evenly lit interior
   SUN_OFFSET = L.indoor ? SUN_INDOOR : SUN_OUTDOOR;
+  audio.setAmbience(L === campus ? 'campus' : L === interior.lobby ? 'lobby' : 'office');
   sun.intensity = L.indoor ? 1.1 : 2.6;
   hemi.color.setHex(L.indoor ? 0xfff0dc : 0xcfe6ff);
   hemi.groundColor.setHex(L.indoor ? 0x7a6a58 : 0x5a6b45);
@@ -217,7 +226,8 @@ function onAction(a) {
       break;
     case 'reception':
       receptionist?.talk(4);
-      UI.toast('Reception: “Welcome to DEV LIFE Tower! Lifts are straight ahead: type your floor on the destination board and it tells you which lift to take.”', 5200);
+      UI.toast(`Reception: “${RECEPTION_LINE}”`, 5200);
+      if (receptionist) audio.speak(RECEPTION_VOICE, RECEPTION_LINE, { pos: receptionist.root.getWorldPosition(new THREE.Vector3()) });
       break;
     case 'call-lift':
       UI.toast(lifts.call(a.lift), 2200);
@@ -365,6 +375,7 @@ async function start() {
     // Compile shaders up front so the first frames don't hitch.
     renderer.compile(scene, camera);
     UI.setCameraMode(camRig.mode);
+    UI.setSound(!audio.muted);
     UI.showGame();
   } catch (err) {
     console.error(err);
@@ -374,6 +385,46 @@ async function start() {
       start();
     });
   }
+}
+
+// ---------------------------------------------------------------------
+//  Sound: what the feet are on, footsteps, typing, lifts
+// ---------------------------------------------------------------------
+let playerFeet = null, nextKey = 0;
+const liftWas = new Map(), _lp = new THREE.Vector3();
+function surfaceAt(pos, L = level) {
+  if (L.indoor && lifts.carAt(pos)) return 'metal';
+  if (L === interior.lobby) return 'stone';
+  if (L === interior.office) return 'carpet';
+  for (const s of collision.surfaces) if (pos.x >= s.minX && pos.x <= s.maxX && pos.z >= s.minZ && pos.z <= s.maxZ) return s.top > 0.03 ? 'paving' : 'road';
+  return 'grass';
+}
+NPC_SOUND.surfaceAt = surfaceAt;
+
+function soundFrame(dt) {
+  if (!playerFeet) { playerFeet = new FootSteps(player.root); player.onLand = (k) => audio.land(surfaceAt(player.position), k); }
+  audio.setListener(camera);
+  audio.update(dt);
+  const walking = (player.mode === 'move' && player.grounded && player.horizontalSpeed > 0.3) || (player.mode === 'seat' && player.seatPhase === 'align');
+  player.root.updateMatrixWorld(true);
+  const hits = playerFeet.update(player.position.y);
+  if (walking) for (let i = 0; i < hits; i++) audio.step(surfaceAt(player.position), { run: player.horizontalSpeed > 3.5 });
+  // typing at a desk
+  if (player.mode === 'seat' && player.seatPhase === 'seated' && player.workActivity === 'typing') {
+    if ((nextKey -= dt) <= 0) { audio.key(null, 1, Math.random() < 0.08); nextKey = Math.random() < 0.06 ? 0.5 + Math.random() * 0.6 : 0.06 + Math.random() * 0.12; }
+  }
+  // lifts: chime when one opens for you, door motors, hum while riding
+  if (level.indoor) {
+    for (const l of lifts.lifts) {
+      const was = liftWas.get(l) || {};
+      _lp.set(l.side * CORE.x, level.floorY + 1.4, l.z);
+      if (was.target !== undefined && was.target !== l.doorTarget) audio.door(_lp);
+      if (was.stage !== undefined && was.stage !== 'open' && l.stage === 'open') audio.ding(_lp);
+      liftWas.set(l, { target: l.doorTarget, stage: l.stage });
+    }
+    const car = lifts.carAt(player.position);
+    audio.rideHum(!!car && car.moving && car.stage === 'riding');
+  } else audio.rideHum(false);
 }
 
 // ---------------------------------------------------------------------
@@ -387,6 +438,7 @@ function step(dt) {
     player.update(dt, camRig.yaw);
     player.animator.update(dt);
     player.applyCallPose(dt);
+    soundFrame(dt);
     face.update(dt, { ...player.faceContext(), lookTarget: camera.position });
     const pivotHeight = player.cameraTarget(camTarget);
     if (player.mode === 'move') camRig.follow(dt, player.yaw, player.horizontalSpeed);
@@ -436,7 +488,7 @@ window.addEventListener('resize', () => {
 Object.defineProperty(window, 'devlife', {
   value: {
     get player() { return player; }, get face() { return face; }, get wardrobe() { return wardrobe; }, setCustomizer, world,
-    levels, lifts, floorLabel, interior, setLevel, onAction, ui: UI, get level() { return level; }, get floor() { return floor; }, get receptionist() { return receptionist; }, get crowd() { return crowd; }, get story() { return story; }, get women() { return women; }, get womenReady() { return womenReady; }, camera: camRig, collision, scene, renderer, THREE,
+    levels, lifts, floorLabel, interior, setLevel, onAction, ui: UI, get level() { return level; }, get floor() { return floor; }, get receptionist() { return receptionist; }, get crowd() { return crowd; }, get story() { return story; }, get women() { return women; }, get womenReady() { return womenReady; }, audio, surfaceAt: (p) => surfaceAt(p), camera: camRig, collision, scene, renderer, THREE,
     // Deterministic stepping for automated tests: pause the real-time loop and
     // advance the simulation by exact time steps.
     pause() { renderer.setAnimationLoop(null); },
