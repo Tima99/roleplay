@@ -5,13 +5,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "python3 tools/serve.py 8000",
-    "start:node": "npx --yes http-server -p 8000 -c-1 .",
+    "start": "node init && python3 tools/serve.py 8000",
+    "start:node": "node init && npx --yes http-server -p 8000 -c-1 .",
     "test": "node tests/run-all.mjs",
-    "build:character": "bash tools/character/build.sh",
-    "build:wardrobe": "node tools/character/build-wardrobe.mjs",
-    "build:voice": "tools/voice/.venv/bin/python tools/voice/build_voice.py",
-    "build:people": "bash tools/character/build-people.sh"
+    "build:character": "node init && bash tools/character/build.sh",
+    "build:wardrobe": "node init && node tools/character/build-wardrobe.mjs",
+    "build:voice": "node init && tools/voice/.venv/bin/python tools/voice/build_voice.py",
+    "build:people": "node init && bash tools/character/build-people.sh"
   },
   "devDependencies": {
     "playwright-core": "1.49.1",

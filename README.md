@@ -267,3 +267,4 @@ morph-target GPU memory is 8.6 MB after the loader's geometry compaction (about 
 - Motion capture: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with
   funding from NSF EIA-0196217.
 - three.js: MIT License (`vendor/three/LICENSE`).
+# roleplay
